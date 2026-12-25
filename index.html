@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f1eedf">
-<title>QUADRANT PATTERN</title>
+<title>QUADRANT PATTERN 02</title>
 
 <style>
 * {
@@ -35,40 +35,44 @@ canvas {
 const COLS = 8;
 const ROWS = 11;
 
-let tiles = [];
+const BG = [241, 238, 223];
+const FG = [23, 23, 21];
 
-const BG = "#f1eedf";
-const FG = "#171715";
+let tiles = [];
+let lastChange = 0;
+
+const CHANGE_INTERVAL = 1800;
+const MORPH_TIME = 900;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   pixelDensity(1);
   angleMode(DEGREES);
 
-  randomSeed(808);
+  randomSeed(802);
 
-  createPattern();
-}
+  for (let i = 0; i < COLS * ROWS; i++) {
+    let initial = {
+      type: floor(random(4)),
+      rotation: floor(random(4)) * 90
+    };
 
-function createPattern() {
-  tiles = [];
-
-  for (let y = 0; y < ROWS; y++) {
-    for (let x = 0; x < COLS; x++) {
-
-      tiles.push({
-        x: x,
-        y: y,
-        type: floor(random(5)),
-        rotation: floor(random(4)) * 90
-      });
-
-    }
+    tiles.push({
+      current: initial,
+      next: {
+        type: initial.type,
+        rotation: initial.rotation
+      },
+      start: 0,
+      delay: random(0, 1200)
+    });
   }
+
+  lastChange = millis();
 }
 
 function draw() {
-  background(BG);
+  background(...BG);
 
   let margin = min(width * 0.045, height * 0.035);
 
@@ -77,83 +81,169 @@ function draw() {
 
   let gap = min(cellW, cellH) * 0.045;
 
-  for (let tile of tiles) {
+  let now = millis();
 
-    let x = margin + tile.x * cellW;
-    let y = margin + tile.y * cellH;
+  // 新しいパターンへ切り替え
+  if (now - lastChange > CHANGE_INTERVAL) {
+    changePattern(now);
+    lastChange = now;
+  }
 
-    push();
+  for (let i = 0; i < tiles.length; i++) {
 
-    translate(
-      x + cellW / 2,
-      y + cellH / 2
-    );
+    let tile = tiles[i];
 
-    rotate(tile.rotation);
+    let col = i % COLS;
+    let row = floor(i / COLS);
+
+    let x = margin + col * cellW;
+    let y = margin + row * cellH;
 
     let w = cellW - gap;
     let h = cellH - gap;
 
-    drawTile(tile.type, w, h);
+    let progress = constrain(
+      (now - tile.start - tile.delay) / MORPH_TIME,
+      0, 1
+    );
+
+    progress = ease(progress);
+
+    // 古い図形
+    if (progress < 1) {
+      push();
+      translate(x + cellW / 2, y + cellH / 2);
+
+      let alpha = 255 * (1 - progress);
+
+      drawTile(
+        tile.current,
+        w,
+        h,
+        alpha
+      );
+
+      pop();
+    }
+
+    // 新しい図形
+    push();
+    translate(x + cellW / 2, y + cellH / 2);
+
+    drawTile(
+      tile.next,
+      w,
+      h,
+      255 * progress
+    );
 
     pop();
+
+    if (progress >= 1) {
+      tile.current = tile.next;
+    }
   }
 }
 
-function drawTile(type, w, h) {
+function changePattern(now) {
+
+  for (let tile of tiles) {
+
+    tile.current = tile.next;
+
+    let newType = floor(random(4));
+    let newRotation = floor(random(4)) * 90;
+
+    tile.next = {
+      type: newType,
+      rotation: newRotation
+    };
+
+    tile.start = now;
+    tile.delay = random(0, 1000);
+  }
+}
+
+function ease(v) {
+  return v * v * (3 - 2 * v);
+}
+
+function drawTile(shape, w, h, alpha) {
+
+  push();
+
+  rotate(shape.rotation);
 
   noStroke();
-  fill(FG);
+  fill(FG[0], FG[1], FG[2], alpha);
 
-  let r = min(w, h);
+  let s = min(w, h);
+  let r = s / 2;
 
-  if (type === 0) {
+  if (shape.type === 0) {
 
-    // Quarter circle
-    arc(
-      -w / 2, -h / 2,
-      w * 2, h * 2,
-      0, 90, PIE
-    );
+    // QUARTER CIRCLE
+    quarterCircle(s);
 
-  }
+  } else if (shape.type === 1) {
 
-  else if (type === 1) {
+    // SEMICIRCLE
+    semicircle(s);
 
-    // Opposite quarter circle
-    arc(
-      w / 2, h / 2,
-      w * 2, h * 2,
-      180, 270, PIE
-    );
+  } else if (shape.type === 2) {
 
-  }
+    // FULL CIRCLE
+    ellipse(0, 0, s, s);
 
-  else if (type === 2) {
+  } else {
 
-    // Half circle
-    arc(
-      0, -h / 2,
-      w, h * 2,
-      0, 180, PIE
-    );
-
-  }
-
-  else if (type === 3) {
-
-    // Full circle
-    ellipse(0, 0, r, r);
-
-  }
-
-  else {
-
-    // Solid square
+    // SQUARE
     rectMode(CENTER);
     rect(0, 0, w, h);
 
   }
+
+  pop();
+}
+
+// 四分円：タイルの四隅を基準に描画
+function quarterCircle(s) {
+
+  let r = s;
+  let cornerX = -s / 2;
+  let cornerY = -s / 2;
+
+  beginShape();
+
+  vertex(cornerX, cornerY);
+
+  for (let a = 0; a <= 90; a += 3) {
+    vertex(
+      cornerX + r * cos(a),
+      cornerY + r * sin(a)
+    );
+  }
+
+  endShape(CLOSE);
+}
+
+// 半円：直径をタイルの中央に配置
+function semicircle(s) {
+
+  let r = s / 2;
+
+  beginShape();
+
+  vertex(-r, 0);
+
+  for (let a = 180; a >= 0; a -= 3) {
+    vertex(
+      r * cos(a),
+      -r * sin(a)
+    );
+  }
+
+  endShape(CLOSE);
 }
 
 function windowResized() {
