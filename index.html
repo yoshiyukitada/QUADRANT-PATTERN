@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1eedf">
+<title>QUADRANT PATTERN</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #f1eedf;
+}
+
+canvas {
+  display: block;
+}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+</head>
+
+<body>
+<script>
+
+const COLS = 8;
+const ROWS = 11;
+
+let tiles = [];
+
+const BG = "#f1eedf";
+const FG = "#171715";
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  pixelDensity(1);
+  angleMode(DEGREES);
+
+  randomSeed(808);
+
+  createPattern();
+}
+
+function createPattern() {
+  tiles = [];
+
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+
+      tiles.push({
+        x: x,
+        y: y,
+        type: floor(random(5)),
+        rotation: floor(random(4)) * 90
+      });
+
+    }
+  }
+}
+
+function draw() {
+  background(BG);
+
+  let margin = min(width * 0.045, height * 0.035);
+
+  let cellW = (width - margin * 2) / COLS;
+  let cellH = (height - margin * 2) / ROWS;
+
+  let gap = min(cellW, cellH) * 0.045;
+
+  for (let tile of tiles) {
+
+    let x = margin + tile.x * cellW;
+    let y = margin + tile.y * cellH;
+
+    push();
+
+    translate(
+      x + cellW / 2,
+      y + cellH / 2
+    );
+
+    rotate(tile.rotation);
+
+    let w = cellW - gap;
+    let h = cellH - gap;
+
+    drawTile(tile.type, w, h);
+
+    pop();
+  }
+}
+
+function drawTile(type, w, h) {
+
+  noStroke();
+  fill(FG);
+
+  let r = min(w, h);
+
+  if (type === 0) {
+
+    // Quarter circle
+    arc(
+      -w / 2, -h / 2,
+      w * 2, h * 2,
+      0, 90, PIE
+    );
+
+  }
+
+  else if (type === 1) {
+
+    // Opposite quarter circle
+    arc(
+      w / 2, h / 2,
+      w * 2, h * 2,
+      180, 270, PIE
+    );
+
+  }
+
+  else if (type === 2) {
+
+    // Half circle
+    arc(
+      0, -h / 2,
+      w, h * 2,
+      0, 180, PIE
+    );
+
+  }
+
+  else if (type === 3) {
+
+    // Full circle
+    ellipse(0, 0, r, r);
+
+  }
+
+  else {
+
+    // Solid square
+    rectMode(CENTER);
+    rect(0, 0, w, h);
+
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+}
+
+</script>
+</body>
+</html>
